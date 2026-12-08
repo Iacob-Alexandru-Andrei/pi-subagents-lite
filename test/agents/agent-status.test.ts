@@ -2,8 +2,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vite-plus/test";
 import type { AgentRecord } from "../../src/types.js";
-import { asExtensionContext } from "../pi-boundaries.js";
-import { shellMock } from "../fixtures.js";
+import { fakeCtx, shellMock } from "../fixtures.js";
 
 const { mockListAgents, mockStore } = vi.hoisted(() => ({
   mockListAgents: vi.fn(),
@@ -58,14 +57,9 @@ const SUBAGENT_RECORD: FixtureRecord = {
 
 function statusText(records: AgentRecord[], receivesCompletionNotifications = true): Promise<string> {
   mockListAgents.mockReturnValue(records);
-  return executeAgentStatusTool(
-    "call",
-    {},
-    undefined,
-    undefined,
-    asExtensionContext({}),
-    receivesCompletionNotifications,
-  ).then((result) => result.content[0].text);
+  return executeAgentStatusTool("call", {}, undefined, undefined, fakeCtx(), receivesCompletionNotifications).then(
+    (result) => result.content[0].text,
+  );
 }
 
 describe("AgentStatus", () => {
@@ -77,9 +71,11 @@ describe("AgentStatus", () => {
   it("returns a text result for an empty agent list", async () => {
     mockListAgents.mockReturnValue([]);
 
-    const result = await executeAgentStatusTool("call", {}, undefined, undefined, asExtensionContext({}));
+    const ctx = fakeCtx();
+    const result = await executeAgentStatusTool("call", {}, undefined, undefined, ctx);
 
     expect(result.content[0].type).toBe("text");
+    expect(result.content[0].text).toContain(`Parent: pi_session=${ctx.sessionManager.getSessionId()}`);
     expect(result.isError).toBeUndefined();
   });
 
@@ -105,7 +101,7 @@ describe("AgentStatus", () => {
       },
     ]);
 
-    const result = await executeAgentStatusTool("call", {}, undefined, undefined, asExtensionContext({}));
+    const result = await executeAgentStatusTool("call", {}, undefined, undefined, fakeCtx());
     const output = result.content[0].text;
 
     expect(output).toContain("aaa11111");

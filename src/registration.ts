@@ -198,7 +198,7 @@ export function registerCommunicationTools(pi: ExtensionAPI, parent?: SubagentPa
       params,
       signal,
       onUpdate,
-      ctx,
+      parent?.ctx ?? ctx,
       !parent,
       parent?.manager,
       parent?.agentStatusLimit,

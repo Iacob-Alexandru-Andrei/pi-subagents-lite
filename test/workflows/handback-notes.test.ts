@@ -263,11 +263,12 @@ describe("a run whose monitoring fails", () => {
     );
     // The listing prints the note as its writer left it, routing line last: that last line is the
     // whole routing a note gives, and a listing that carried only the note's head would strand the
-    // caller with no way back to the run. The footer copy is agent-status' own, so it is pinned as
-    // the line that follows, not restated here.
-    expect(listing.split("\n"), "the listing is the note's two lines, the blank, then the footer").toEqual([
+    // caller with no way back to the run.
+    expect(listing.split("\n")).toEqual([
       `${id} (${WORKFLOW} workflow) running ${readBudgetNote(id).split("\n")[0]}`,
       checkLater(id),
+      "",
+      "Parent: pi_session=session-1",
       "",
       expect.stringMatching(/^Don't poll/),
     ]);
