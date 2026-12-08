@@ -15,10 +15,12 @@ import { parseThinkingChoice, findModelInRegistry } from "../utils.ts";
 import { resolveTypeOrDiscover, getAgentConfig } from "./agent-types.ts";
 import { computeSpawnTarget, surfaceSpawnTargetWarnings } from "../spawn/spawn-target.ts";
 import { resolveThinkingLevel } from "../models/thinking-resolution.ts";
+import type { ContextMode } from "./fork-context.ts";
 
 /** Extracted parameters from a historical Agent tool call. */
 export interface AgentCallParams {
   prompt: string;
+  context?: ContextMode;
   description?: string;
   agent?: string;
   worktree_path?: string;
@@ -140,6 +142,7 @@ async function resolveAndSpawn(
 
   await coordinator!.spawn(pi!, ctx, {
     type: resolvedType,
+    context: call.context,
     prompt: call.prompt,
     description,
     model,

@@ -5,6 +5,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import type { AgentRecord, AgentStatus, LiveView, SpawnConfig, ToolActivity } from "../types.ts";
 import type { AgentManager, SpawnOptions } from "../agents/agent-manager.ts";
 import { buildAgentDetails, formatResultContent } from "../record-result.ts";
+import { forkMessages, type ContextMode } from "../agents/fork-context.ts";
 
 /**
  * spawn-coordinator.ts — Spawn-and-track coordination for subagents.
@@ -23,6 +24,7 @@ import { buildAgentDetails, formatResultContent } from "../record-result.ts";
 
 /** Input for spawn(). Built by each caller from its own validation. */
 export interface SpawnIntent extends SpawnConfig {
+  context?: ContextMode;
   type: string;
   prompt: string;
   runInBackground: boolean;
@@ -94,7 +96,8 @@ export class SpawnCoordinator {
 
     // SpawnConfig fields pass through unchanged; only the intent-only fields
     // (type/prompt/runInBackground/signal) are forwarded explicitly.
-    const { type, prompt, runInBackground, signal, ...config } = intent;
+    const { type, prompt, runInBackground, signal, context, ...config } = intent;
+    const inheritedMessages = forkMessages(pi, ctx, context, config.worktreePath);
     let agentId: string | undefined;
     let isBackground = runInBackground;
     let promotionPending = false;
@@ -130,6 +133,7 @@ export class SpawnCoordinator {
     };
     const spawnOptions: SpawnOptions = {
       ...config,
+      inheritedMessages,
       isBackground: runInBackground,
       signal,
       ...liveViewCallbacks,

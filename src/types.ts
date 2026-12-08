@@ -1,4 +1,4 @@
-import type { Model, ModelThinkingLevel } from "@earendil-works/pi-ai";
+import type { Message, Model, ModelThinkingLevel } from "@earendil-works/pi-ai";
 import type { AgentSession, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { AgentOutputLog } from "./agents/output-file.ts";
 import type { LifetimeUsage, AgentUsage } from "./agents/usage.ts";
@@ -34,6 +34,7 @@ export interface LiveView {
  * flows through the whole chain.
  */
 export interface RunTunables {
+  inheritedMessages?: Message[];
   model?: Model<any>;
   maxTurns?: number;
   maxTokens?: number;

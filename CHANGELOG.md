@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- `Agent` forks the parent's edited conversation by default. Pass `context: "fresh"` to start without it; both modes retain peer messaging.
+
 ## [1.21.0] - 2026-12-04
 
 ### Added

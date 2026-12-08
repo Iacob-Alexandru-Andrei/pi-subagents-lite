@@ -1,7 +1,7 @@
 /**
  * prompts.ts — System prompt builder for agents.
  *
- * Every agent gets a fresh context — no inherited parent identity.
+ * Every agent gets its own instructions, independently of conversation inheritance.
  * EnvInfo is imported from types.ts — branch is a string (empty when unknown).
  */
 

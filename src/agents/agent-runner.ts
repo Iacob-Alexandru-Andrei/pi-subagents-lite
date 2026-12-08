@@ -573,10 +573,17 @@ async function initSession(setup: SessionSetup): Promise<AgentSession> {
     parentLevel: ctx.thinkingLevel,
   });
   const agentDir = getAgentDir();
+  const sessionManager = SessionManager.inMemory(cwd);
+  if (options.inheritedMessages?.length) {
+    if (!model || model.provider !== ctx.model?.provider) {
+      throw new Error('Use context: "fresh" when delegating to a different provider.');
+    }
+    for (const message of options.inheritedMessages) sessionManager.appendMessage(message);
+  }
   const sessionOpts: Parameters<typeof createAgentSession>[0] = {
     cwd,
     agentDir,
-    sessionManager: SessionManager.inMemory(cwd),
+    sessionManager,
     settingsManager,
     model,
     // Explicit frontmatter gates the registry; a silent config delegates to pi

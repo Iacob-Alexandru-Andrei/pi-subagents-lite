@@ -371,6 +371,7 @@ export class AgentManager {
       pi,
       agentId: id,
       model: options.model,
+      inheritedMessages: options.inheritedMessages,
       maxTurns: options.maxTurns,
       maxTokens: options.maxTokens,
       thinkingLevel: options.thinkingLevel,
@@ -396,7 +397,7 @@ export class AgentManager {
           record.execution.pendingSteers = undefined;
         }
         if (record.execution.outputLog) {
-          record.execution.outputLog.attach(session);
+          record.execution.outputLog.attach(session, options.inheritedMessages ? session.messages.length : 0);
         }
         options.onSessionCreated?.(session);
       },

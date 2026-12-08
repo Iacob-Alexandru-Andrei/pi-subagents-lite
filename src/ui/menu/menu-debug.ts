@@ -114,7 +114,7 @@ async function handleAgentBriefing(ctx: ExtensionCommandContext): Promise<void> 
 
   // Usage guidelines
   lines.push("## Usage Guidelines\n");
-  lines.push("- Agents start fresh with their config — they do NOT inherit the parent conversation");
+  lines.push('- Agent forks the parent conversation by default; context: "fresh" sends only the assigned task.');
   lines.push("- For parallel tasks, spawn multiple `run_in_background: true` agents in one turn");
   lines.push("  → Results are auto-delivered — do NOT poll, the result will arrive when ready");
   lines.push("");

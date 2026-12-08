@@ -55,6 +55,13 @@ export function registerAgentTool(pi: ExtensionAPI): void {
       prompt: Type.String(),
       description: optional(Type.String()),
       agent: optional(agentType),
+      context: optional(
+        Type.String({
+          enum: ["fork", "fresh"],
+          description:
+            "Default: fork the parent's edited conversation. Use fresh for an independent review or self-contained task.",
+        }),
+      ),
       run_in_background: optional(
         Type.Boolean({ description: "Request background execution; active MessageAgent tools force this on." }),
       ),
@@ -63,7 +70,7 @@ export function registerAgentTool(pi: ExtensionAPI): void {
     useConstrained
       ? {
           additionalProperties: false,
-          required: ["prompt", "description", "agent", "run_in_background", "worktree_path"],
+          required: ["prompt", "description", "agent", "context", "run_in_background", "worktree_path"],
         }
       : { additionalProperties: false },
   );

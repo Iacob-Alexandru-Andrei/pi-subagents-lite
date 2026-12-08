@@ -10,6 +10,7 @@ import { AgentWidget, type UICtx } from "./ui/agent-widget.ts";
 import { openRecordDetails } from "./ui/record-details.ts";
 import { SpawnCoordinator } from "./spawn/spawn-coordinator.ts";
 import { toolCallListener } from "./agents/tool-execution.ts";
+import { clearForkContext, registerForkContext } from "./agents/fork-context.ts";
 import { invalidateAgentRow, cleanupInvalidations } from "./ui/renderer.ts";
 import { registerAgentTool } from "./registration.ts";
 import { registerWorkflowTool } from "./workflows/workflow-tool.ts";
@@ -207,6 +208,7 @@ export function createNavInputHandler(ctx: ExtensionContext): (data: string) => 
 }
 
 export function setupEventListeners(pi: ExtensionAPI): void {
+  registerForkContext(pi);
   pi.on("tool_call", toolCallListener);
   pi.on("agent_settled", (event) => getCoordinator()?.onParentSettled(event.aborted));
 
@@ -241,6 +243,7 @@ export function setupEventListeners(pi: ExtensionAPI): void {
   // by resuming the agent (MessageAgent) to request changes, which needs the record. The next
   // compaction or Clear done removes it.
   pi.on("session_compact", () => {
+    clearForkContext(pi);
     const currentManager = getManager();
     if (!currentManager) return;
     const coordinator = getCoordinator();
@@ -252,6 +255,7 @@ export function setupEventListeners(pi: ExtensionAPI): void {
   });
 
   pi.on("session_shutdown", async (_event: unknown, ctx: ExtensionContext) => {
+    clearForkContext(pi);
     const currentManager = getManager();
     if (currentManager) {
       const active = currentManager.listAgents().filter(isActiveRecord);

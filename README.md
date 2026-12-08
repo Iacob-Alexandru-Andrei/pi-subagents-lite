@@ -135,6 +135,7 @@ Every agent whose frontmatter omits `tools` then starts with codemode active, ex
 - `prompt` (required) is the task text.
 - `description` is a short label for the widget, it defaults to the prompt's first line.
 - `agent` is the agent type; defaults to `general-purpose`.
+- `context` defaults to `"fork"`: copy the parent conversation used for the last model request, after editable-context extensions ran and before the still-pending delegation. The child gets its own transcript, prompt and tools. Use `"fresh"` for an independent review, a self-contained task, or a different provider or working directory. Fresh workers still accept peer messages.
 - `run_in_background` requests that the agent return without waiting for completion and notify the parent when done. If the child has `MessageAgent` active, it is backgrounded regardless of this parameter, including an explicit `false`.
 - `worktree_path` is a directory inside any git repository on disk. Relative paths resolve against the parent's working directory. See [Worktree paths and trust](#worktree-paths-and-trust).
 

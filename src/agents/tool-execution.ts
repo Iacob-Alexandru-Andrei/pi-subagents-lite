@@ -153,12 +153,15 @@ export async function executeAgentTool(
   });
 
   const coordinator = getCoordinator()!;
+  const context = params.context ?? "fork";
+  if (context !== "fork" && context !== "fresh") throw new Error('Agent context must be "fork" or "fresh".');
   // An active MessageAgent in the child loadout also promotes this spawn once
   // the child session has bound its final tool set.
   const startsInBackground = runInBackground || getStore().agent.forceBackground;
 
   const result = await coordinator.spawn(getPiInstance(), ctx, {
     type: resolvedType,
+    context,
     prompt,
     description,
     model,

@@ -230,8 +230,9 @@ export function streamToOutputFile(
   path: string,
   stats?: OutputFinalStats,
   bufferSize: number = 0,
+  inheritedCount = 0,
 ): () => void {
-  let writtenCount = 1; // initial user prompt already written
+  let writtenCount = inheritedCount + 1; // initial task prompt already written
   const thinking = new ThinkingStreamer(path, bufferSize);
 
   const flush = () => {
@@ -339,9 +340,9 @@ export class AgentOutputLog {
    * Internally passes a mutable stats reference that `finalize()` populates
    * before the DONE line is written.
    */
-  attach(session: AgentSession): void {
+  attach(session: AgentSession, inheritedCount = 0): void {
     this.statsRef = { turnCount: 0, toolUseCount: 0, totalTokens: 0 };
-    this.cleanup = streamToOutputFile(session, this.path, this.statsRef, this.bufferSize);
+    this.cleanup = streamToOutputFile(session, this.path, this.statsRef, this.bufferSize, inheritedCount);
   }
 
   /**
