@@ -287,9 +287,9 @@ describe("message renderer registration", () => {
 /* ------------------------------------------------------------------ */
 
 describe("tool registration", () => {
-  it("registers Agent, StopAgent, MessageAgent, and AgentStatus tools", () => {
+  it("registers the parent agent tools", () => {
     const names = api.tools.map((t) => t.name);
-    expect(names).toEqual(["Agent", "StopAgent", "MessageAgent", "AgentStatus"]);
+    expect(names).toEqual(["Agent", "StopAgent", "MessageAgent", "AgentStatus", "WaitForAgent"]);
   });
 
   it("registers no Workflow tool while workflows are off", () => {

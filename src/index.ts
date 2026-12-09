@@ -13,6 +13,7 @@ import { setPiInstance } from "./shell.ts";
 import { getSubagentParent } from "./agents/subagent-context.ts";
 import { registerTools, registerCommunicationTools } from "./registration.ts";
 import { setupEventListeners } from "./events.ts";
+import { registerWaitForAgent } from "./agents/wait-for-agent.ts";
 
 export default function (pi: ExtensionAPI) {
   // The child-session setup passes this capability across Pi's fresh module load.
@@ -24,4 +25,5 @@ export default function (pi: ExtensionAPI) {
   setPiInstance(pi);
   registerTools(pi);
   setupEventListeners(pi);
+  registerWaitForAgent(pi);
 }

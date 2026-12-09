@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Parent sessions can yield with `WaitForAgent`, optionally waking once after `timeout_seconds` if no worker or user has resumed the parent first.
 - `Agent` accepts a model ID from the parent's provider and an independent `reasoning_effort` for each spawn. Omitting either preserves its configured default.
 - Workers of persisted parents have their own Pi journal; memory-only sessions remain memory-only.
 - `AgentStatus` includes Pi session IDs and existing FreeHand transcript paths for the parent and listed workers. No transcript content is read.
