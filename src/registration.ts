@@ -1,5 +1,7 @@
 import { Type, type TSchema } from "typebox";
-import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { spawnModels } from "./models/spawn-models.ts";
+import { VALID_THINKING_LEVELS } from "./utils.ts";
 import { formatAgentTypeDescriptions, getVisibleAgentInfos } from "./agents/agent-types.ts";
 import { executeAgentTool, executeMessageAgentTool, executeStopAgentTool } from "./agents/tool-execution.ts";
 import { executeAgentStatusTool } from "./agents/agent-status.ts";
@@ -27,7 +29,7 @@ const CONSTRAINED_SAMPLING = { type: "json_schema", strict: "prefer" } as const;
  * Register (or re-register) the Agent tool with current agent types.
  * Call again from session_start after user/project agents load.
  */
-export function registerAgentTool(pi: ExtensionAPI): void {
+export function registerAgentTool(pi: ExtensionAPI, ctx?: ExtensionContext): void {
   const settings = getStore().agent;
   const visible = getVisibleAgentInfos();
   const types = visible.map((info) => info.name);
@@ -55,6 +57,25 @@ export function registerAgentTool(pi: ExtensionAPI): void {
       prompt: Type.String(),
       description: optional(Type.String()),
       agent: optional(agentType),
+      model: optional(
+        Type.String({
+          description:
+            "Worker model ID on this provider. Omit for the configured default." +
+            (ctx
+              ? ` Available: ${
+                  spawnModels(ctx)
+                    .map((m) => m.id)
+                    .join(", ") || "none"
+                }.`
+              : ""),
+        }),
+      ),
+      reasoning_effort: optional(
+        Type.String({
+          enum: [...VALID_THINKING_LEVELS],
+          description: "Worker thinking level. Omit for the configured default; supported levels depend on the model.",
+        }),
+      ),
       context: optional(
         Type.String({
           enum: ["fork", "fresh"],
@@ -70,7 +91,16 @@ export function registerAgentTool(pi: ExtensionAPI): void {
     useConstrained
       ? {
           additionalProperties: false,
-          required: ["prompt", "description", "agent", "context", "run_in_background", "worktree_path"],
+          required: [
+            "prompt",
+            "description",
+            "agent",
+            "model",
+            "reasoning_effort",
+            "context",
+            "run_in_background",
+            "worktree_path",
+          ],
         }
       : { additionalProperties: false },
   );

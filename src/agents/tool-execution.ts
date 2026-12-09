@@ -7,6 +7,8 @@
  */
 
 import type { ExtensionContext, ToolCallEvent } from "@earendil-works/pi-coding-agent";
+import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
+import { spawnModels } from "../models/spawn-models.ts";
 
 import type { AgentManager } from "./agent-manager.ts";
 import type { SubagentAgentManager } from "./subagent-context.ts";
@@ -132,8 +134,24 @@ export async function executeAgentTool(
     getAgentConfig(resolvedType)?.maxTurns ??
     getStore().agent.defaultMaxTurns;
 
-  const modelStr = params.model as string | undefined;
-  const model = findModelInRegistry(modelStr, ctx.modelRegistry, ctx.model);
+  const parentKey = ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "";
+  const model =
+    params.model == null
+      ? findModelInRegistry(
+          getStore().modelFor(resolvedType, parentKey, getAgentConfig(resolvedType)),
+          ctx.modelRegistry,
+          ctx.model,
+        )
+      : spawnModels(ctx).find((m) => m.id === params.model);
+  if (params.model != null && !model) {
+    throw new Error(
+      `Unknown or out-of-scope worker model. Available: ${
+        spawnModels(ctx)
+          .map((m) => m.id)
+          .join(", ") || "none"
+      }.`,
+    );
+  }
   const modelKey = model ? `${model.provider}/${model.id}` : undefined;
 
   // Determine modelName for invocation (always capture for display)
@@ -146,8 +164,17 @@ export async function executeAgentTool(
   // per-model). When the listener ran, it already injected the full chain.
   // A `parent` value resolves here because the explicit param and the stored
   // invocation must never carry it; the parent's level needs no trust gate.
+  const explicitEffort = parseThinkingChoice(params.reasoning_effort as string | undefined);
+  if (params.reasoning_effort != null) {
+    const levels = model ? getSupportedThinkingLevels(model) : [];
+    if (!explicitEffort || explicitEffort === "parent" || !levels.includes(explicitEffort)) {
+      throw new Error(
+        `Unsupported reasoning_effort for ${model?.id ?? "unknown model"}. Supported: ${levels.join(", ")}.`,
+      );
+    }
+  }
   const thinkingLevel = resolveThinkingLevel({
-    explicit: parseThinkingChoice(params.thinking as string | undefined),
+    explicit: explicitEffort ?? parseThinkingChoice(params.thinking as string | undefined),
     frontmatter: getAgentConfig(resolvedType)?.thinkingLevel,
     parentLevel: ctx.thinkingLevel,
   });
@@ -350,10 +377,14 @@ export async function toolCallListener(event: ToolCallEvent, ctx: ExtensionConte
 
   const parentModelId = ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "";
 
-  const effectiveModel = getStore().modelFor(subagentType ?? "general-purpose", parentModelId, agentConfig);
+  const effectiveModel =
+    input.model == null
+      ? getStore().modelFor(subagentType ?? "general-purpose", parentModelId, agentConfig)
+      : typeof input.model === "string" && ctx.model
+        ? `${ctx.model.provider}/${input.model}`
+        : undefined;
 
   if (effectiveModel) {
-    input.model = effectiveModel;
     // Always inject _modelOverride for renderCall
     const parsed = parseModelKey(effectiveModel);
     if (parsed) {
@@ -365,7 +396,7 @@ export async function toolCallListener(event: ToolCallEvent, ctx: ExtensionConte
   // injected value becomes the explicit param at execution, so it must mirror
   // the runtime chain — an injection that diverged would change behavior, not
   // just display.
-  if (input.thinking === undefined) {
+  if (input.thinking === undefined && input.reasoning_effort == null) {
     input.thinking = await predictSpawnThinking(ctx, input.worktree_path, agentConfig, effectiveModel);
   }
 }

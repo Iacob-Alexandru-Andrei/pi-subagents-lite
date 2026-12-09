@@ -221,7 +221,9 @@ describe("Agent tool schema — minimal", () => {
       "agent",
       "context",
       "description",
+      "model",
       "prompt",
+      "reasoning_effort",
       "run_in_background",
       "worktree_path",
     ]);
@@ -356,7 +358,7 @@ describe("tool_call listener — guards", () => {
     expect(result).toBeUndefined();
   });
 
-  it("sets event.input.model for Agent tool calls", async () => {
+  it("renders the configured model without turning it into an explicit model request", async () => {
     const ctx = {
       model: { provider: "test", id: "parent-model" },
       modelRegistry: {
@@ -378,8 +380,8 @@ describe("tool_call listener — guards", () => {
 
     const result = await toolCallHandler()!(event, ctx);
 
-    expect(event.input.model).toBeDefined();
-    expect(typeof event.input.model).toBe("string");
+    expect(event.input.model).toBeUndefined();
+    expect(event.input._modelOverride).toBe("claude-sonnet-4-6");
     expect(result).toBeUndefined();
   });
 });
@@ -570,6 +572,8 @@ describe("constrained sampling — toggle ON", () => {
     expect(required).toContain("description");
     expect(required).toContain("agent");
     expect(required).toContain("context");
+    expect(required).toContain("model");
+    expect(required).toContain("reasoning_effort");
     expect(required).toContain("run_in_background");
     expect(required).toContain("worktree_path");
   });
@@ -577,7 +581,15 @@ describe("constrained sampling — toggle ON", () => {
   it("Agent optional fields use nullable anyOf pattern when toggle is ON", () => {
     const tool = findTool(api, "Agent");
     const props = tool!.parameters.properties as Record<string, SchemaJson>;
-    for (const name of ["description", "agent", "context", "run_in_background", "worktree_path"]) {
+    for (const name of [
+      "description",
+      "agent",
+      "context",
+      "model",
+      "reasoning_effort",
+      "run_in_background",
+      "worktree_path",
+    ]) {
       // Real TypeBox emits { anyOf: [...] } for Type.Union (no `type` field).
       const anyOf = props[name]!.anyOf;
       expect(anyOf).toBeDefined();

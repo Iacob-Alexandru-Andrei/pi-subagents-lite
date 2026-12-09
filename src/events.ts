@@ -210,6 +210,9 @@ export function createNavInputHandler(ctx: ExtensionContext): (data: string) => 
 export function setupEventListeners(pi: ExtensionAPI): void {
   registerForkContext(pi);
   pi.on("tool_call", toolCallListener);
+  pi.on("model_select", (event, ctx) => {
+    if (event.previousModel?.provider !== event.model.provider) registerAgentTool(pi, ctx);
+  });
   pi.on("agent_settled", (event) => getCoordinator()?.onParentSettled(event.aborted));
 
   pi.on("turn_start", async (_event, ctx) => {
@@ -226,7 +229,7 @@ export function setupEventListeners(pi: ExtensionAPI): void {
     setSessionCtx(ctx);
     await loadConfigAndRegisterAgents(ctx);
     // Re-register with updated agent type list (now includes user/project agents)
-    registerAgentTool(pi);
+    registerAgentTool(pi, ctx);
     await scanAndRegisterWorkflows(pi, ctx);
     // ctrl+o syncs compact mode with tool expansion (push-based, no polling)
     if (ctx.hasUI && !unregisterTerminalInput) {

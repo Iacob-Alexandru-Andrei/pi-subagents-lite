@@ -436,6 +436,27 @@ describe("executeAgentTool — explicit/frontmatter resolution, per-model + defa
     return mockSpawn.mock.calls[0]?.[4]?.thinkingLevel;
   }
 
+  it("rejects models outside the parent's provider or scope, and unsupported effort before spawning", async () => {
+    const parent = ctx.model!;
+    const other = { ...parent, provider: "elsewhere", id: "foreign" };
+    const scoped = fakeCtx({ scopedModels: [{ model: parent }, { model: other }] });
+    for (const model of ["foreign", "unlisted"]) {
+      await expect(executeAgentTool("tc", { prompt: "task", model }, undefined, undefined, scoped)).rejects.toThrow(
+        "out-of-scope",
+      );
+    }
+    await expect(
+      executeAgentTool(
+        "tc",
+        { prompt: "task", model: parent.id, reasoning_effort: "high" },
+        undefined,
+        undefined,
+        scoped,
+      ),
+    ).rejects.toThrow("Supported: off");
+    expect(mockSpawn).not.toHaveBeenCalled();
+  });
+
   it("defers defaultThinking to the spawn runner (its chain keeps per-model above it)", async () => {
     storeState.defaultThinking = "max";
 

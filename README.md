@@ -135,13 +135,14 @@ Every agent whose frontmatter omits `tools` then starts with codemode active, ex
 - `prompt` (required) is the task text.
 - `description` is a short label for the widget, it defaults to the prompt's first line.
 - `agent` is the agent type; defaults to `general-purpose`.
+- `model` selects a worker model by ID from the parent's provider and session scope. `reasoning_effort` independently selects a thinking level supported by that model. Omit either for its configured default.
 - `context` defaults to `"fork"`: copy the parent conversation used for the last model request, after editable-context extensions ran and before the still-pending delegation. The child gets its own transcript, prompt and tools. Use `"fresh"` for an independent review, a self-contained task, or a different provider or working directory. Fresh workers still accept peer messages.
 - `run_in_background` requests that the agent return without waiting for completion and notify the parent when done. If the child has `MessageAgent` active, it is backgrounded regardless of this parameter, including an explicit `false`.
 - `worktree_path` is a directory inside any git repository on disk. Relative paths resolve against the parent's working directory. See [Worktree paths and trust](#worktree-paths-and-trust).
 
 Completion notifications from subagents and Workflows start a new turn if the parent is idle, or give a busy parent a turn to read the result. Esc saves notifications already pending without restarting the interrupted turn.
 
-`model`, `thinking`, `max_turns`, and `max_tokens` are injected from config and frontmatter, never passed by the LLM. Set them once and forget.
+Turn and output caps (`max_turns` and `max_tokens`) are configured by the user, not chosen by the calling model.
 
 Subagents cannot spawn further subagents.
 
