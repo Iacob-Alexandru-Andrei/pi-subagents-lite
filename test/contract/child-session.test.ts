@@ -194,7 +194,11 @@ function appendMarker(workspace: Workspace, marker: string): void {
 
 /** The spawning-session ctx: the child path reads the parent session id off its session manager. */
 function parentCtx(project: string) {
-  return asExtensionContext({ cwd: project, hasUI: false, sessionManager: defaultSessionManager() });
+  return asExtensionContext({
+    cwd: project,
+    hasUI: false,
+    sessionManager: { ...defaultSessionManager(), getSessionFile: () => path.join(project, "parent.jsonl") },
+  });
 }
 
 function stubPi(events?: EventBus) {

@@ -147,6 +147,8 @@ Subagents cannot spawn further subagents.
 
 `AgentStatus` lists the parent and started workers with their Pi session IDs and, when present, their FreeHand `transcript.jsonl` paths. It does not read or return any transcript contents.
 
+Workers of a saved parent also get their own Pi journal under `workers/<parent-session-id>/` in its session directory. Starting the parent with `--no-session` keeps worker journals in memory.
+
 ### Worktree paths and trust
 
 `worktree_path` accepts a path inside any git repository on disk: a linked worktree of the parent's repo, its main checkout, or a different repo entirely. Relative paths resolve against the parent's working directory. The subagent runs with that directory as its working directory.

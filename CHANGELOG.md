@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Workers of persisted parents have their own Pi journal; memory-only sessions remain memory-only.
 - `AgentStatus` includes Pi session IDs and existing FreeHand transcript paths for the parent and listed workers. No transcript content is read.
 - `Agent` forks the parent's edited conversation by default. Pass `context: "fresh"` to start without it; both modes retain peer messaging.
 

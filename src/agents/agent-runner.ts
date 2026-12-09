@@ -573,12 +573,16 @@ async function initSession(setup: SessionSetup): Promise<AgentSession> {
     parentLevel: ctx.thinkingLevel,
   });
   const agentDir = getAgentDir();
-  const sessionManager = SessionManager.inMemory(cwd);
+  const parentFile = ctx.sessionManager.getSessionFile();
+  const sessionManager = parentFile
+    ? SessionManager.create(cwd, path.join(path.dirname(parentFile), "workers", ctx.sessionManager.getSessionId()))
+    : SessionManager.inMemory(cwd);
   if (options.inheritedMessages?.length) {
     if (!model || model.provider !== ctx.model?.provider) {
       throw new Error('Use context: "fresh" when delegating to a different provider.');
     }
     for (const message of options.inheritedMessages) sessionManager.appendMessage(message);
+    sessionManager.appendCustomEntry("lite-active-fork", sessionManager.getSessionId());
   }
   const sessionOpts: Parameters<typeof createAgentSession>[0] = {
     cwd,
