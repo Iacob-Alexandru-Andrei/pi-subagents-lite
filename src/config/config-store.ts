@@ -257,6 +257,7 @@ export class ConfigStore {
 
   get concurrency(): {
     default: number;
+    total?: number;
     providers: Record<string, number>;
     models: Record<string, number>;
   } {
@@ -264,6 +265,7 @@ export class ConfigStore {
     const session = this.sessionConcurrencyLayer;
     return {
       default: session.default ?? base.default,
+      ...(this.config.agent.maxConcurrentAgents !== undefined ? { total: this.config.agent.maxConcurrentAgents } : {}),
       providers: { ...base.providers, ...session.providers },
       models: { ...base.models, ...session.models },
     };

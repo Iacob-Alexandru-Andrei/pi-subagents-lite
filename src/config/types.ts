@@ -28,6 +28,7 @@ export const CONFIG_AGENT_NON_MODEL_KEYS = [
   "includeContextFiles",
   "defaultThinking",
   "defaultMaxTurns",
+  "maxConcurrentAgents",
   "loadSkillsImplicitly",
   "loadExtensionsImplicitly",
   "loadToolsImplicitly",

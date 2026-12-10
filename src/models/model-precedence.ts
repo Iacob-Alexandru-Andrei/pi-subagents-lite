@@ -41,6 +41,8 @@ export interface SubagentsConfig {
     defaultThinking?: ThinkingChoice;
     /** Default max turns for spawned agents. Undefined = unlimited. */
     defaultMaxTurns?: number;
+    /** User-wide maximum concurrently running local subagents in each parent. Unset means no aggregate cap. */
+    maxConcurrentAgents?: number;
     /** Global default for skills loading when agent doesn't explicitly set skills. true (default) or false. */
     loadSkillsImplicitly?: boolean;
     /** Global default for extensions loading when agent doesn't explicitly set extensions. true (default) or false. */

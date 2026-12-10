@@ -50,6 +50,8 @@ function formatModelError(
 }
 
 export interface ConcurrencyConfig {
+  /** Shared ceiling across every model, including spawns without an explicit model. */
+  total?: number;
   /** Default concurrency limit for models not in the models or providers map. */
   default: number;
   /** Per-provider concurrency limits keyed by provider name (e.g. "llamacpp"). */
@@ -166,12 +168,15 @@ export class AgentManager {
   private providerSlots = new Map<string, ConcurrencySlot>();
 
   private defaultConcurrency: number;
+  private totalLimit: number;
+  private runningAgents = 0;
 
-  private queue: { id: string; modelKey: string; args: SpawnArgs }[] = [];
+  private queue: { id: string; modelKey?: string; args: SpawnArgs }[] = [];
 
   constructor(onComplete?: OnAgentComplete, concurrency?: ConcurrencyConfig, onStart?: OnAgentStart) {
     this.onComplete = onComplete;
     this.onStart = onStart;
+    this.totalLimit = concurrency?.total ?? Infinity;
     this.defaultConcurrency = concurrency?.default ?? DEFAULT_CONCURRENCY_LIMIT;
 
     for (const [provider, limit] of Object.entries(concurrency?.providers ?? {})) {
@@ -197,6 +202,7 @@ export class AgentManager {
    * The queue is drained after update so newly expanded limits take effect.
    */
   setConcurrency(config: ConcurrencyConfig): void {
+    this.totalLimit = config.total ?? Infinity;
     this.defaultConcurrency = config.default;
 
     for (const [provider, limit] of Object.entries(config.providers ?? {})) {
@@ -255,17 +261,9 @@ export class AgentManager {
     const abortController = new AbortController();
     const args: SpawnArgs = { pi, ctx, type, prompt, options };
 
-    let queued = false;
-    let concurrencySlot: ConcurrencySlot | undefined;
-    if (options.modelKey) {
-      const slot = this.getSlot(options.modelKey);
-      if (slot.running >= slot.limit) {
-        queued = true;
-        this.queue.push({ id, modelKey: options.modelKey, args });
-      } else {
-        concurrencySlot = slot;
-      }
-    }
+    const concurrencySlot = options.modelKey ? this.getSlot(options.modelKey) : undefined;
+    const queued = !this.hasCapacity(concurrencySlot);
+    if (queued) this.queue.push({ id, modelKey: options.modelKey, args });
 
     const record: AgentRecord = {
       id,
@@ -335,13 +333,19 @@ export class AgentManager {
     return id;
   }
 
+  private hasCapacity(slot?: ConcurrencySlot): boolean {
+    return this.runningAgents < this.totalLimit && (!slot || slot.running < slot.limit);
+  }
+
   /** Reserve the slot until settlement, or release it immediately if setup throws before there is a run. */
   private startAgent(record: AgentRecord, args: SpawnArgs, concurrencySlot?: ConcurrencySlot): void {
+    this.runningAgents++;
     if (concurrencySlot) concurrencySlot.running++;
     try {
       const run = this.launchAgent(record, args);
       this.attachSettlementChain(record, run, concurrencySlot);
     } catch (err) {
+      this.runningAgents--;
       if (concurrencySlot) concurrencySlot.running--;
       throw err;
     }
@@ -470,6 +474,7 @@ export class AgentManager {
           record.execution.outputLog = undefined;
         }
 
+        this.runningAgents--;
         if (concurrencySlot) concurrencySlot.running--;
 
         // The record was removed while this run was in flight (cleared or
@@ -615,8 +620,8 @@ export class AgentManager {
       const record = this.agents.get(entry.id);
       if (!record || record.lifecycle.status !== "queued") continue;
 
-      const slot = this.getSlot(entry.modelKey);
-      if (slot.running >= slot.limit) continue;
+      const slot = entry.modelKey ? this.getSlot(entry.modelKey) : undefined;
+      if (!this.hasCapacity(slot)) continue;
 
       try {
         this.startAgent(record, entry.args, slot);
@@ -681,16 +686,12 @@ export class AgentManager {
     // Defensive: a streaming session is mid-response and cannot be prompted.
     if (session.isStreaming) return false;
 
-    // Re-reserve the concurrency slot (reject when full, don't queue). Skip
-    // entirely when the spawn had no model key — the record never held a slot.
-    let concurrencySlot: ConcurrencySlot | undefined;
+    // Continuations reserve parent capacity even when the original spawn had no model-specific slot.
     const modelKey = record.execution.modelKey;
-    if (modelKey) {
-      const slot = this.getSlot(modelKey);
-      if (slot.running >= slot.limit) return false;
-      concurrencySlot = slot;
-      concurrencySlot.running++;
-    }
+    const concurrencySlot = modelKey ? this.getSlot(modelKey) : undefined;
+    if (!this.hasCapacity(concurrencySlot)) return false;
+    this.runningAgents++;
+    if (concurrencySlot) concurrencySlot.running++;
 
     // Reset the record to running; stats (usage, toolUses, turnCount) carry over.
     const abortController = new AbortController();

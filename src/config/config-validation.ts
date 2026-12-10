@@ -86,6 +86,7 @@ const AGENT_KEY_SPECS: Record<string, KeySpec> = {
   includeContextFiles: BOOL,
   defaultThinking: THINKING,
   defaultMaxTurns: NUM,
+  maxConcurrentAgents: { schema: Type.Integer({ minimum: 1 }), expected: "positive integer" },
   loadSkillsImplicitly: BOOL,
   loadExtensionsImplicitly: BOOL,
   loadToolsImplicitly: BOOL,

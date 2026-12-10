@@ -15,6 +15,19 @@ import { memIO, widgetStub, managerStub, statsVisibilityPayloads } from "./confi
 /* ------------------------------------------------------------------ */
 
 describe("ConfigStore session concurrency", () => {
+  it("preserves the user-wide aggregate cap across project and session overrides and clear-all", () => {
+    const { io } = memIO({
+      global: { agent: { maxConcurrentAgents: 2 } },
+      project: { agent: { maxConcurrentAgents: 9 }, concurrency: { models: { "test/a": 12 } } },
+      projectStatus: "loaded",
+    });
+    const store = new ConfigStore(io);
+    store.mutate.concurrency.setDefault(20, "session");
+    expect(store.concurrency).toMatchObject({ total: 2, default: 20, models: { "test/a": 12 } });
+    store.mutate.concurrency.clearAll("all");
+    expect(store.concurrency.total).toBe(2);
+  });
+
   it("session overrides project and global; resets on reload", () => {
     const { io, saves } = memIO({
       global: { concurrency: { default: 2, providers: { a: 1 } } },

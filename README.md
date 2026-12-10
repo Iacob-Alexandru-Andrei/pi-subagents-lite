@@ -188,6 +188,8 @@ Model settings and the spawn wizard print the deciding source in brackets: `high
 
 `concurrency` caps parallel agents. A per-model limit overrides a per-provider limit, which overrides the `default` per-model limit. Excess spawns queue until a slot frees.
 
+Set `agent.maxConcurrentAgents` to a positive integer in the global config for a shared ceiling per parent, independent of model and provider. New spawns above the ceiling queue; continuations need a free slot too. Project and session model settings cannot raise this ceiling.
+
 ## Settings
 
 Global settings live in `~/.pi/agent/subagents-lite.json`, managed via `/agents` or edited directly.

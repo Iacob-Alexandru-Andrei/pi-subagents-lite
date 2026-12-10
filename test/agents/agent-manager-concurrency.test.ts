@@ -25,6 +25,31 @@ describe("AgentManager", () => {
   });
 
   describe("concurrency", () => {
+    it("shares the total across models and unkeyed spawns, including while a stopped run is settling", async () => {
+      manager = new AgentManager(onComplete, { default: 10, total: 2, models: { "test/b": 20 } });
+      const first = makeResolvablePromise();
+      const remaining = makeResolvablePromise();
+      mockModules.mockRunAgent.mockReturnValueOnce(first.promise).mockReturnValue(remaining.promise);
+      const spawn = (modelKey?: string) =>
+        manager.spawn(fakePi(), fakeCtx(), "general-purpose", "task", { description: "task", modelKey });
+      const a = spawn("test/a");
+      spawn("test/b");
+      const third = spawn();
+      const fourth = spawn("other/c");
+      expect(mockModules.mockRunAgent).toHaveBeenCalledTimes(2);
+      manager.abort(a, "user");
+      expect(manager.getRecord(third)?.lifecycle.status).toBe("queued");
+      first.resolve(mockRunResult());
+      await manager.getRecord(a)!.execution.promise;
+      expect(manager.getRecord(third)?.lifecycle.status).toBe("running");
+      expect(manager.getRecord(fourth)?.lifecycle.status).toBe("queued");
+      expect(await manager.steer(a, "resume")).toBe(false);
+      remaining.resolve(mockRunResult());
+      await manager.getRecord(fourth)!.execution.promise;
+      mockModules.mockContinueAgentSession.mockResolvedValue(mockRunResult());
+      expect(await manager.steer(a, "resume")).toBe(true);
+    });
+
     it("starts all agents when under per-model limit", () => {
       const config: ConcurrencyConfig = { default: 4, models: {} };
       manager = new AgentManager(onComplete, config);
